@@ -1,5 +1,7 @@
 # Bluebnc Yachting — Luxury Yacht Charter MCP Server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-bluebnc-mcp-bluebnc-yacht-charter-mcp-726cc2b7/badge.svg)](https://www.tensorblock.co/mcp/servers/github-bluebnc-mcp-bluebnc-yacht-charter-mcp-726cc2b7)
+
 Official remote [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server for **[Bluebnc Yachting](https://www.bluebnc.com)** (`Bluebnc INC`).
 
 Search Bluebnc's live luxury yacht charter fleet across Mallorca, Ibiza & Formentera, the French Riviera & Monaco, Amalfi Coast, Sardinia & Corsica, The Bahamas, St Barth, and the British Virgin Islands — check real-time date availability and indicative pricing, read destination guides, and prepare pre-filled charter enquiries.
