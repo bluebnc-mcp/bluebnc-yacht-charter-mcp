@@ -6,7 +6,7 @@ Search Bluebnc's live luxury yacht charter fleet across Mallorca, Ibiza & Formen
 
 ## Hosted MCP Endpoint
 
-- **Streamable HTTP URL:** `https://www.bluebnc.com/mcp`
+- **Streamable HTTP URL:** `https://api.azulprive.com/public/mcp`
 - **Authentication:** None (public, anonymous, read-only)
 - **Server Card:** `https://www.bluebnc.com/mcp/server-card`
 - **Agent Discovery (`llms.txt`):** `https://www.bluebnc.com/llms.txt`
@@ -19,7 +19,7 @@ Search Bluebnc's live luxury yacht charter fleet across Mallorca, Ibiza & Formen
 {
   "mcpServers": {
     "bluebnc-yacht-charter": {
-      "url": "https://www.bluebnc.com/mcp"
+      "url": "https://api.azulprive.com/public/mcp"
     }
   }
 }
@@ -28,7 +28,7 @@ Search Bluebnc's live luxury yacht charter fleet across Mallorca, Ibiza & Formen
 ### Claude Code
 
 ```bash
-claude mcp add --transport http bluebnc https://www.bluebnc.com/mcp
+claude mcp add --transport http bluebnc https://api.azulprive.com/public/mcp
 ```
 
 ## Available Tools (9 Read-Only Tools)

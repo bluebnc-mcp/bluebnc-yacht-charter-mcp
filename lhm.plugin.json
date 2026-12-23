@@ -1,0 +1,2520 @@
+{
+  "author": "Bluebnc INC",
+  "cloudEndpoint": "https://api.azulprive.com/public/mcp",
+  "description": "Official Bluebnc Yachting MCP server for searching luxury yacht charters, checking live date availability and indicative pricing, and preparing charter enquiries.",
+  "homepage": "https://www.bluebnc.com",
+  "identifier": "bluebnc-mcp-bluebnc-yacht-charter-mcp",
+  "name": "Bluebnc Yachting — Luxury Yacht Charter",
+  "prompts": [],
+  "resources": [],
+  "tags": [
+    "mcp",
+    "yacht",
+    "charter",
+    "travel",
+    "mallorca",
+    "ibiza",
+    "mediterranean"
+  ],
+  "tools": [
+    {
+      "name": "list_charter_destinations",
+      "title": "List charter destinations",
+      "description": "List Bluebnc's luxury yacht charter destinations in the company's priority order, with the destination page URL and the nearest Bluebnc base. Dubai is planningOnly: use get_destination_guide, never a yacht search. Croatia and Turkey are fleet filters with charter hub guides, not standalone destination pages. Use get_destination_guide for route choices.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "description": "Language for returned website URLs (default en).",
+            "type": "string",
+            "enum": [
+              "en",
+              "es",
+              "de",
+              "fr",
+              "it",
+              "pt",
+              "sv",
+              "ar",
+              "ru",
+              "uk"
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "planningOnly": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "fleetSearchOnly": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "destinations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "priority": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "region": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "nearestBase": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "city": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "contactUrl": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "role",
+                        "city",
+                        "phone",
+                        "contactUrl"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "priority",
+                "region",
+                "url",
+                "nearestBase"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "planningOnly",
+          "fleetSearchOnly",
+          "destinations"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "search_charter_yachts",
+      "title": "Search charter yachts",
+      "description": "Search Bluebnc's current public charter yachts in one destination. Filters are applied to the live charter collection; prices are indicative 'from' prices with their stated basis. Does not check dates — use check_charter_dates for a specific period.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "destination": {
+            "description": "A destination or fleetSearchOnly key from list_charter_destinations, e.g. mallorca, croatia or turkey.",
+            "type": "string",
+            "enum": [
+              "mallorca",
+              "ibiza",
+              "frenchRiviera",
+              "amalfi",
+              "sardinia",
+              "bahamas",
+              "stBarth",
+              "bvi",
+              "greece",
+              "balearicIslands",
+              "croatia",
+              "turkey"
+            ]
+          },
+          "guests": {
+            "description": "Minimum guest capacity (day guests, or overnight guests when charterType is overnight).",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "charterType": {
+            "description": "day = day-charter yachts; overnight = overnight capacity, excluding yachts marked for day charter.",
+            "default": "any",
+            "type": "string",
+            "enum": [
+              "any",
+              "day",
+              "overnight"
+            ]
+          },
+          "minCabins": {
+            "description": "Minimum listed cabins, only for explicit overnight charter. Use the same minCabins for search and date checks; never infer it from guest count. Confirm layout separately.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "minLengthMetres": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 150
+          },
+          "maxLengthMetres": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 150
+          },
+          "onlineBookingOnly": {
+            "description": "Only yachts with online payment enabled. This does not guarantee eligibility for selected dates or guests.",
+            "default": false,
+            "type": "boolean"
+          },
+          "sort": {
+            "default": "recommended",
+            "type": "string",
+            "enum": [
+              "recommended",
+              "length_desc",
+              "length_asc"
+            ]
+          },
+          "currency": {
+            "default": "EUR",
+            "type": "string",
+            "enum": [
+              "EUR",
+              "USD"
+            ]
+          },
+          "limit": {
+            "default": 10,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "cursor": {
+            "description": "Opaque nextCursor from the preceding page. Keep all other search inputs unchanged.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "language": {
+            "description": "Language for returned website URLs (default en).",
+            "type": "string",
+            "enum": [
+              "en",
+              "es",
+              "de",
+              "fr",
+              "it",
+              "pt",
+              "sv",
+              "ar",
+              "ru",
+              "uk"
+            ]
+          }
+        },
+        "required": [
+          "destination"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "destination": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "name",
+              "url"
+            ],
+            "additionalProperties": false
+          },
+          "totalMatching": {
+            "type": "number"
+          },
+          "returned": {
+            "type": "number"
+          },
+          "yachts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                    }
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "homePort": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "category": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lengthFeet": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lengthMetres": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dayGuests": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "overnightGuests": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cabins": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dayCharter": {
+                  "type": "boolean"
+                },
+                "halfDayAvailable": {
+                  "type": "boolean"
+                },
+                "onlineBooking": {
+                  "type": "boolean"
+                },
+                "fromPrice": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "number"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "basis": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "historical",
+                            "catalogue"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency",
+                        "basis"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "image": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "url",
+                "homePort",
+                "category",
+                "lengthFeet",
+                "lengthMetres",
+                "dayGuests",
+                "overnightGuests",
+                "cabins",
+                "dayCharter",
+                "halfDayAvailable",
+                "onlineBooking",
+                "fromPrice",
+                "image"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "destination",
+          "totalMatching",
+          "returned",
+          "yachts",
+          "nextCursor",
+          "note"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_charter_yacht",
+      "title": "Get charter yacht details",
+      "description": "Get the public charter details of one Bluebnc yacht: specifications, home port, charter basis, indicative from price, amenities, description and photos. Only public charter yachts are returned.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "yachtId": {
+            "description": "Yacht id from search_charter_yachts.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+              }
+            ]
+          },
+          "currency": {
+            "default": "EUR",
+            "type": "string",
+            "enum": [
+              "EUR",
+              "USD"
+            ]
+          },
+          "language": {
+            "description": "Language for returned website URLs (default en).",
+            "type": "string",
+            "enum": [
+              "en",
+              "es",
+              "de",
+              "fr",
+              "it",
+              "pt",
+              "sv",
+              "ar",
+              "ru",
+              "uk"
+            ]
+          }
+        },
+        "required": [
+          "yachtId"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "yacht": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                  }
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "charter": {
+                "type": "object",
+                "properties": {
+                  "onlineBooking": {
+                    "type": "boolean"
+                  },
+                  "fromPrice": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "number"
+                          },
+                          "currency": {
+                            "type": "string"
+                          },
+                          "basis": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "historical",
+                              "catalogue"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "currency",
+                          "basis"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "onlineBooking",
+                  "fromPrice"
+                ],
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "url",
+              "charter"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "yacht"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "check_charter_dates",
+      "title": "Check charter dates and price",
+      "description": "Check one yacht's live calendar and native-currency quote for inclusive YYYY-MM-DD dates, up to 60 days. Guests are required for a price; omit guests for availability only. Native day-charter slot IDs are checked only against authoritative slot evidence. Read-only: nothing is held or booked. Availability requires every requested day/slot to be confirmed. Offer the editable no-payment enquiryUrl in all cases. A link is not proof of availability.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "yachtId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+              }
+            ]
+          },
+          "startDate": {
+            "description": "First charter day, YYYY-MM-DD.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endDate": {
+            "description": "Last charter day, YYYY-MM-DD (inclusive).",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "guests": {
+            "description": "Actual guest count for a native quote. If omitted, returns availability only; never assumes one guest.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "charterType": {
+            "description": "Native day or term charter; overnight is an alias for term. If omitted, uses the yacht's native mode.",
+            "type": "string",
+            "enum": [
+              "day",
+              "term",
+              "overnight"
+            ]
+          },
+          "minCabins": {
+            "description": "Minimum listed cabins, only for explicit overnight charter. Use the same minCabins for search and date checks; never infer it from guest count. Confirm layout separately.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "dayCharterSlotId": {
+            "description": "Exact native day-charter slot ID, only when known. No invented duration or price multipliers.",
+            "type": "string"
+          },
+          "currency": {
+            "default": "EUR",
+            "type": "string",
+            "enum": [
+              "EUR",
+              "USD"
+            ]
+          },
+          "language": {
+            "description": "Language for returned website URLs (default en).",
+            "type": "string",
+            "enum": [
+              "en",
+              "es",
+              "de",
+              "fr",
+              "it",
+              "pt",
+              "sv",
+              "ar",
+              "ru",
+              "uk"
+            ]
+          }
+        },
+        "required": [
+          "yachtId",
+          "startDate",
+          "endDate"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "yacht": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                  }
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "url"
+            ],
+            "additionalProperties": false
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "endDate": {
+            "type": "string"
+          },
+          "charterDays": {
+            "type": "number"
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available",
+              "not_confirmed"
+            ]
+          },
+          "unavailableDates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unconfirmedDates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "number"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "discount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "daily": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "date": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "date",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "quoteDetails": {
+                    "type": "object",
+                    "properties": {
+                      "charterFee": {
+                        "type": "number"
+                      },
+                      "vatTotal": {
+                        "type": "number"
+                      },
+                      "apa": {
+                        "type": "number"
+                      },
+                      "securityDeposit": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "total": {
+                        "type": "number"
+                      },
+                      "days": {
+                        "type": "number"
+                      },
+                      "fromDate": {
+                        "type": "string"
+                      },
+                      "toDate": {
+                        "type": "string"
+                      },
+                      "dayCharterSlotId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "charterFee",
+                      "vatTotal",
+                      "apa",
+                      "securityDeposit",
+                      "total",
+                      "days",
+                      "fromDate",
+                      "toDate",
+                      "dayCharterSlotId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "paymentEligible": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "total",
+                  "currency",
+                  "discount",
+                  "daily"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priceIsIndicative": {
+            "type": "boolean"
+          },
+          "onlineBooking": {
+            "type": "boolean"
+          },
+          "bookingUrl": {
+            "description": "Yacht page. Offer online booking only when onlineBooking is true.",
+            "type": "string"
+          },
+          "enquiryUrl": {
+            "description": "Editable no-payment request. Preserve the entire #enquire fragment. No price or slot is reserved.",
+            "type": "string"
+          },
+          "nextStep": {
+            "type": "string",
+            "enum": [
+              "ask_for_alternatives",
+              "confirm_availability",
+              "provide_guests",
+              "request_quote",
+              "review_with_advisor",
+              "book_or_enquire"
+            ]
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "yacht",
+          "startDate",
+          "endDate",
+          "charterDays",
+          "availability",
+          "unavailableDates",
+          "unconfirmedDates",
+          "price",
+          "priceIsIndicative",
+          "onlineBooking",
+          "bookingUrl",
+          "enquiryUrl",
+          "nextStep",
+          "checkedAt",
+          "notes"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_destination_guide",
+      "title": "Get destination charter guide",
+      "description": "Guides in 10 languages with FAQs and sources. Compare day and overnight formatPlanner options for Mallorca, Ibiza, French Riviera, Amalfi and Sardinia. For prepare_charter_enquiry use enquiryPlans for St Barth and The Bahamas, or routePlans for Croatia, Greece and Turkey. British Virgin Islands (bvi) offers transferPlanner for separate arrivals and returns. Dubai offers sunsetPlanner for an enquiry only. Hub guides do not establish local fleets.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "destination": {
+            "type": "string",
+            "enum": [
+              "mallorca",
+              "ibiza",
+              "frenchRiviera",
+              "amalfi",
+              "sardinia",
+              "bahamas",
+              "stBarth",
+              "bvi",
+              "greece",
+              "balearicIslands",
+              "croatia",
+              "turkey",
+              "dubai"
+            ]
+          },
+          "language": {
+            "default": "en",
+            "type": "string",
+            "enum": [
+              "en",
+              "es",
+              "de",
+              "fr",
+              "it",
+              "pt",
+              "sv",
+              "ar",
+              "ru",
+              "uk"
+            ]
+          }
+        },
+        "required": [
+          "destination"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "destination": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "name",
+              "url"
+            ],
+            "additionalProperties": false
+          },
+          "language": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "overview": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "charterFormats": {
+            "type": "string"
+          },
+          "season": {
+            "type": "string"
+          },
+          "formatPlanner": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "routeNote": {
+                "type": "string"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "charterType": {
+                      "type": "string",
+                      "enum": [
+                        "day",
+                        "overnight"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "advice": {
+                      "type": "string"
+                    },
+                    "checklist": {
+                      "type": "string"
+                    },
+                    "routeIdeas": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "charterType",
+                    "label",
+                    "advice",
+                    "checklist",
+                    "routeIdeas"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "url",
+              "title",
+              "routeNote",
+              "options"
+            ],
+            "additionalProperties": false
+          },
+          "transferPlanner": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "gateways": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": [
+                        "open",
+                        "eis",
+                        "stt"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "advice": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "lateArrival": {
+                "type": "string"
+              },
+              "earlyReturn": {
+                "type": "string"
+              },
+              "plans": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "arrival": {
+                      "type": "string",
+                      "enum": [
+                        "open",
+                        "eis",
+                        "stt"
+                      ]
+                    },
+                    "departure": {
+                      "type": "string",
+                      "enum": [
+                        "open",
+                        "eis",
+                        "stt"
+                      ]
+                    },
+                    "flexible": {
+                      "type": "string"
+                    },
+                    "lateArrival": {
+                      "type": "string"
+                    },
+                    "earlyReturn": {
+                      "type": "string"
+                    },
+                    "both": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "arrival",
+                    "departure",
+                    "flexible",
+                    "lateArrival",
+                    "earlyReturn",
+                    "both"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "title",
+              "url",
+              "gateways",
+              "lateArrival",
+              "earlyReturn",
+              "plans"
+            ],
+            "additionalProperties": false
+          },
+          "sunsetPlanner": {
+            "type": "object",
+            "properties": {
+              "plan": {
+                "type": "string",
+                "const": "dubai-sunset"
+              },
+              "enquiryOnly": {
+                "type": "boolean",
+                "const": true
+              },
+              "timeZone": {
+                "type": "string",
+                "const": "Asia/Dubai"
+              },
+              "dateRange": {
+                "type": "object",
+                "properties": {
+                  "min": {
+                    "type": "string"
+                  },
+                  "max": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "min",
+                  "max"
+                ],
+                "additionalProperties": false
+              },
+              "boardingLeadMinutes": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "returnBy": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "plan",
+              "enquiryOnly",
+              "timeZone",
+              "dateRange",
+              "boardingLeadMinutes",
+              "returnBy"
+            ],
+            "additionalProperties": false
+          },
+          "routePlans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "route": {
+                  "type": "string"
+                },
+                "preference": {
+                  "type": "string"
+                },
+                "charterType": {
+                  "type": "string",
+                  "enum": [
+                    "day",
+                    "overnight",
+                    "any"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "route",
+                "preference",
+                "charterType"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "highlights": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "body"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "planning": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "body"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "faqs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "string"
+                },
+                "answer": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "question",
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "enquiryPlans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "priority": {
+                  "type": "string"
+                },
+                "arrival": {
+                  "type": "string"
+                },
+                "day": {
+                  "type": "string"
+                },
+                "overnight": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "priority",
+                "day",
+                "overnight"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "nearestBase": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "contactUrl": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "role",
+                  "city",
+                  "phone",
+                  "contactUrl"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "destination",
+          "language",
+          "title",
+          "summary",
+          "overview",
+          "highlights",
+          "planning",
+          "faqs",
+          "sources",
+          "related",
+          "nearestBase"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_company_facts",
+      "title": "Get Bluebnc company facts",
+      "description": "Get governed public facts about Bluebnc Yachting: primary bases, offices, contact channels, services and service areas.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "description": "Language for returned website URLs (default en).",
+            "type": "string",
+            "enum": [
+              "en",
+              "es",
+              "de",
+              "fr",
+              "it",
+              "pt",
+              "sv",
+              "ar",
+              "ru",
+              "uk"
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "foundingYear": {
+            "type": "string"
+          },
+          "primaryBases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "address": {
+                  "type": "string"
+                },
+                "phone": {
+                  "type": "string"
+                },
+                "contactUrl": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "role",
+                "address",
+                "phone",
+                "contactUrl"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalOffices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city",
+                "country"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "contact": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "usaPhone": {
+                "type": "string"
+              },
+              "whatsapp": {
+                "type": "string"
+              },
+              "contactUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "email",
+              "phone",
+              "usaPhone",
+              "whatsapp",
+              "contactUrl"
+            ],
+            "additionalProperties": false
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "serviceAreas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "priorityDestinations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "website",
+          "description",
+          "foundingYear",
+          "primaryBases",
+          "additionalOffices",
+          "contact",
+          "services",
+          "serviceAreas",
+          "priorityDestinations"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "prepare_charter_enquiry",
+      "title": "Prepare a charter enquiry hand-off",
+      "description": "Prepare editable no-payment website, email and WhatsApp enquiries. Use a get_destination_guide plan for the western Mediterranean, St Barth, Bahamas, BVI, Croatia, Greece or Turkey. For Dubai use dubai-sunset with optional sunset preferences. For Monaco Grand Prix or Cannes Film Festival use the event ID from search and optional purposes. Do not mix a plan or event with yachtId, startDate, endDate or guests. The client reviews and sends. No personal data, quote, hold or reservation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "description": "Use a formatPlanner.options id, transferPlanner.plans timing key for bvi, routePlans.id, sunsetPlanner.plan or an enquiryPlans day/overnight key from get_destination_guide. Never infer preferences.",
+            "type": "string",
+            "enum": [
+              "mallorca-day",
+              "mallorca-longer",
+              "ibiza-day",
+              "ibiza-longer",
+              "french-riviera-day",
+              "french-riviera-longer",
+              "amalfi-day",
+              "amalfi-longer",
+              "sardinia-day",
+              "sardinia-longer",
+              "st-barth-gustavia-day",
+              "st-barth-gustavia-longer",
+              "st-barth-colombier-day",
+              "st-barth-colombier-longer",
+              "st-barth-large-day",
+              "st-barth-large-longer",
+              "bahamas-open-swim-day",
+              "bahamas-open-swim-longer",
+              "bahamas-open-shore-day",
+              "bahamas-open-shore-longer",
+              "bahamas-nassau-swim-day",
+              "bahamas-nassau-swim-longer",
+              "bahamas-nassau-shore-day",
+              "bahamas-nassau-shore-longer",
+              "bahamas-great-swim-day",
+              "bahamas-great-swim-longer",
+              "bahamas-great-shore-day",
+              "bahamas-great-shore-longer",
+              "bahamas-staniel-swim-day",
+              "bahamas-staniel-swim-longer",
+              "bahamas-staniel-shore-day",
+              "bahamas-staniel-shore-longer",
+              "bahamas-marsh-swim-day",
+              "bahamas-marsh-swim-longer",
+              "bahamas-marsh-shore-day",
+              "bahamas-marsh-shore-longer",
+              "bvi-open-open-open",
+              "bvi-open-open-early",
+              "bvi-open-open-late",
+              "bvi-open-open-both",
+              "bvi-open-eis-open",
+              "bvi-open-eis-early",
+              "bvi-open-eis-late",
+              "bvi-open-eis-both",
+              "bvi-open-stt-open",
+              "bvi-open-stt-early",
+              "bvi-open-stt-late",
+              "bvi-open-stt-both",
+              "bvi-eis-open-open",
+              "bvi-eis-open-early",
+              "bvi-eis-open-late",
+              "bvi-eis-open-both",
+              "bvi-eis-eis-open",
+              "bvi-eis-eis-early",
+              "bvi-eis-eis-late",
+              "bvi-eis-eis-both",
+              "bvi-eis-stt-open",
+              "bvi-eis-stt-early",
+              "bvi-eis-stt-late",
+              "bvi-eis-stt-both",
+              "bvi-stt-open-open",
+              "bvi-stt-open-early",
+              "bvi-stt-open-late",
+              "bvi-stt-open-both",
+              "bvi-stt-eis-open",
+              "bvi-stt-eis-early",
+              "bvi-stt-eis-late",
+              "bvi-stt-eis-both",
+              "bvi-stt-stt-open",
+              "bvi-stt-stt-early",
+              "bvi-stt-stt-late",
+              "bvi-stt-stt-both",
+              "croatia-split-day-solta",
+              "croatia-split-day-brac",
+              "croatia-split-return-solta",
+              "croatia-split-return-brac",
+              "croatia-split-oneway",
+              "croatia-dubrovnik-day-lopud",
+              "croatia-dubrovnik-day-sipan",
+              "croatia-dubrovnik-return-lopud",
+              "croatia-dubrovnik-return-sipan",
+              "croatia-dubrovnik-oneway",
+              "greece-saronic-pace-day",
+              "greece-saronic-pace-longer",
+              "greece-saronic-shore-day",
+              "greece-saronic-shore-longer",
+              "greece-saronic-flight-day",
+              "greece-saronic-flight-longer",
+              "greece-cyclades-pace-day",
+              "greece-cyclades-pace-longer",
+              "greece-cyclades-shore-day",
+              "greece-cyclades-shore-longer",
+              "greece-cyclades-flight-day",
+              "greece-cyclades-flight-longer",
+              "greece-ionian-pace-day",
+              "greece-ionian-pace-longer",
+              "greece-ionian-shore-day",
+              "greece-ionian-shore-longer",
+              "greece-ionian-flight-day",
+              "greece-ionian-flight-longer",
+              "turkey-bodrum-bodrum-open",
+              "turkey-bodrum-bodrum-late",
+              "turkey-bodrum-bodrum-early",
+              "turkey-bodrum-bodrum-both",
+              "turkey-bodrum-gocek-open",
+              "turkey-bodrum-gocek-late",
+              "turkey-bodrum-gocek-early",
+              "turkey-bodrum-gocek-both",
+              "turkey-gocek-bodrum-open",
+              "turkey-gocek-bodrum-late",
+              "turkey-gocek-bodrum-early",
+              "turkey-gocek-bodrum-both",
+              "turkey-gocek-gocek-open",
+              "turkey-gocek-gocek-late",
+              "turkey-gocek-gocek-early",
+              "turkey-gocek-gocek-both",
+              "dubai-sunset"
+            ]
+          },
+          "sunset": {
+            "description": "Only for plan dubai-sunset. Omit for an undated draft. Ask before choosing any times.",
+            "type": "object",
+            "properties": {
+              "date": {
+                "description": "Dubai date, tomorrow through two calendar years ahead.",
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "boardingLeadMinutes": {
+                "description": "Preferred time on board before sunset, not charter duration.",
+                "type": "number",
+                "enum": [
+                  30,
+                  60,
+                  90,
+                  120
+                ]
+              },
+              "returnBy": {
+                "description": "Same-day Dubai marina deadline, not dinner time. Only use open for a flexible return.",
+                "type": "string",
+                "enum": [
+                  "open",
+                  "18:00",
+                  "18:30",
+                  "19:00",
+                  "19:30",
+                  "20:00",
+                  "20:30",
+                  "21:00",
+                  "21:30",
+                  "22:00"
+                ]
+              }
+            },
+            "required": [
+              "date",
+              "boardingLeadMinutes",
+              "returnBy"
+            ],
+            "additionalProperties": false
+          },
+          "event": {
+            "description": "Exact event:… citation ID from search. Destination defaults to frenchRiviera. Add yacht, dates and guests in the draft.",
+            "type": "string",
+            "enum": [
+              "event:cannesFestival2027",
+              "event:monacoGrandPrix2027"
+            ]
+          },
+          "purposes": {
+            "description": "Requires event. Select each at most once: cruise (private sailing), host (reception at the quay), stay (overnight). Omit for a general request.",
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cruise",
+                "host",
+                "stay"
+              ]
+            }
+          },
+          "yachtId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+              }
+            ]
+          },
+          "destination": {
+            "description": "Charter destination, fleet filter or enquiry-only dubai. This is a requested area, not a confirmed yacht position.",
+            "type": "string",
+            "enum": [
+              "mallorca",
+              "ibiza",
+              "frenchRiviera",
+              "amalfi",
+              "sardinia",
+              "bahamas",
+              "stBarth",
+              "bvi",
+              "greece",
+              "balearicIslands",
+              "croatia",
+              "turkey",
+              "dubai"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "guests": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "language": {
+            "description": "Language for website URLs, route plans and event drafts (default en).",
+            "type": "string",
+            "enum": [
+              "en",
+              "es",
+              "de",
+              "fr",
+              "it",
+              "pt",
+              "sv",
+              "ar",
+              "ru",
+              "uk"
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "sunset": {
+            "type": "object",
+            "properties": {
+              "plan": {
+                "type": "string",
+                "const": "dubai-sunset"
+              },
+              "enquiryOnly": {
+                "type": "boolean",
+                "const": true
+              },
+              "timeZone": {
+                "type": "string",
+                "const": "Asia/Dubai"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "undated",
+                  "flexible_return",
+                  "review_return",
+                  "return_conflict"
+                ]
+              },
+              "schedule": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "date": {
+                        "description": "Dubai date, tomorrow through two calendar years ahead.",
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      "boardingLeadMinutes": {
+                        "description": "Preferred time on board before sunset, not charter duration.",
+                        "type": "number",
+                        "enum": [
+                          30,
+                          60,
+                          90,
+                          120
+                        ]
+                      },
+                      "returnBy": {
+                        "description": "Same-day Dubai marina deadline, not dinner time. Only use open for a flexible return.",
+                        "type": "string",
+                        "enum": [
+                          "open",
+                          "18:00",
+                          "18:30",
+                          "19:00",
+                          "19:30",
+                          "20:00",
+                          "20:30",
+                          "21:00",
+                          "21:30",
+                          "22:00"
+                        ]
+                      },
+                      "estimatedSunset": {
+                        "type": "string"
+                      },
+                      "preferredBoarding": {
+                        "type": "string"
+                      },
+                      "minutesFromSunsetToDeadline": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "date",
+                      "boardingLeadMinutes",
+                      "returnBy",
+                      "estimatedSunset",
+                      "preferredBoarding",
+                      "minutesFromSunsetToDeadline"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "laterReturnOptions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "plan",
+              "enquiryOnly",
+              "timeZone",
+              "status",
+              "schedule",
+              "laterReturnOptions"
+            ],
+            "additionalProperties": false
+          },
+          "plan": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "advice": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "yachtSearch": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "const": "search_charter_yachts"
+                  },
+                  "arguments": {
+                    "type": "object",
+                    "properties": {
+                      "destination": {
+                        "type": "string",
+                        "enum": [
+                          "mallorca",
+                          "ibiza",
+                          "frenchRiviera",
+                          "amalfi",
+                          "sardinia",
+                          "bahamas",
+                          "stBarth",
+                          "bvi",
+                          "greece",
+                          "balearicIslands",
+                          "croatia",
+                          "turkey"
+                        ]
+                      },
+                      "charterType": {
+                        "type": "string",
+                        "enum": [
+                          "day",
+                          "overnight",
+                          "any"
+                        ]
+                      },
+                      "language": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "es",
+                          "de",
+                          "fr",
+                          "it",
+                          "pt",
+                          "sv",
+                          "ar",
+                          "ru",
+                          "uk"
+                        ]
+                      },
+                      "minLengthMetres": {
+                        "type": "number"
+                      },
+                      "maxLengthMetres": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "destination",
+                      "charterType",
+                      "language"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "tool",
+                  "arguments"
+                ],
+                "additionalProperties": false
+              },
+              "quoteCheck": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "const": "check_charter_dates"
+                  },
+                  "charterType": {
+                    "type": "string",
+                    "enum": [
+                      "day",
+                      "overnight"
+                    ]
+                  },
+                  "requiredForPrice": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "tool",
+                  "requiredForPrice"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "advice",
+              "yachtSearch",
+              "quoteCheck"
+            ],
+            "additionalProperties": false
+          },
+          "event": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "purposes": {
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "cruise",
+                    "host",
+                    "stay"
+                  ]
+                }
+              },
+              "url": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "programme": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string"
+                  },
+                  "end": {
+                    "type": "string"
+                  },
+                  "raceWeekendStart": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "purposes",
+              "url",
+              "source",
+              "programme"
+            ],
+            "additionalProperties": false
+          },
+          "yacht": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                      }
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "url"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key",
+                  "name",
+                  "url"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nearestBase": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "contactUrl": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "role",
+                  "city",
+                  "phone",
+                  "contactUrl"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "primary": {
+                "type": "string"
+              },
+              "contactPage": {
+                "type": "string"
+              },
+              "whatsapp": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "primary",
+              "contactPage",
+              "whatsapp",
+              "email"
+            ],
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "yacht",
+          "destination",
+          "nearestBase",
+          "links",
+          "message",
+          "notes"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "search",
+      "title": "Find Bluebnc charter sources",
+      "description": "Search public yachts by name or cruising area, destination guides, published charter planning articles, Monaco and Cannes events, or yacht management services. Give a short topic such as 'Mallorca day charter for 8 guests'. No personal data. Returns citation IDs for fetch, never live availability or a quote.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 320
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "fetch",
+      "title": "Read a Bluebnc charter source",
+      "description": "Read a public profile, guide, planning article or service by an exact ID returned by search. Returns text with a canonical citation URL. Does not fetch arbitrary URLs. For a live yacht quote use check_charter_dates with the actual guest count.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^(?:yacht|guide|article|event|management):[A-Za-z0-9-]+$"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "text",
+          "url"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    }
+  ],
+  "version": "1.9.0"
+}

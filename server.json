@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.bluebnc/yacht-charter",
-  "title": "Bluebnc Yachting \u2014 Luxury Yacht Charter",
+  "title": "Bluebnc Yachting — Luxury Yacht Charter",
   "description": "Find day or overnight yachts by guests and cabins, check quotes and draft charter enquiries.",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "websiteUrl": "https://www.bluebnc.com/en-es",
   "icons": [
     {
@@ -14,7 +14,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://www.bluebnc.com/mcp"
+      "url": "https://api.azulprive.com/public/mcp"
     }
   ]
 }
